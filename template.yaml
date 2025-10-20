@@ -1,0 +1,25 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Transform: AWS::Serverless-2016-10-31
+Description: Root template with nested stacks
+
+Resources:
+  RolesStack:
+    Type: AWS::CloudFormation::Stack
+    Properties:
+      TemplateURL: stacks/roles.yaml
+
+  GraphQLStack:
+    Type: AWS::CloudFormation::Stack
+    DependsOn: RolesStack
+    Properties:
+      TemplateURL: stacks/graphql.yaml
+
+  FunctionsStack:
+    Type: AWS::CloudFormation::Stack
+    DependsOn: GraphQLStack
+    Properties:
+      TemplateURL: stacks/functions.yaml
+      Parameters:
+        LambdaExecutionRoleArn: !GetAtt RolesStack.Outputs.LambdaExecutionRoleArn
+        AppSyncLambdaRoleArn: !GetAtt RolesStack.Outputs.AppSyncLambdaRoleArn
+        GraphQLApiId: !GetAtt GraphQLStack.Outputs.GraphQLApiId

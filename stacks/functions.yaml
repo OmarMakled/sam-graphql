@@ -1,0 +1,91 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Transform: AWS::Serverless-2016-10-31
+Description: Lambda functions stack with DataSources and Resolvers
+
+Parameters:
+  LambdaExecutionRoleArn:
+    Type: String
+  AppSyncLambdaRoleArn:
+    Type: String
+  GraphQLApiId:
+    Type: String
+
+Resources:
+  GraphQLFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: SmallGraphQLHandler
+      Handler: app.lambdaHandler
+      Runtime: nodejs20.x
+      CodeUri: ../functions
+      Role: !Ref LambdaExecutionRoleArn
+
+  GraphQLLambdaDataSource:
+    Type: AWS::AppSync::DataSource
+    Properties:
+      ApiId: !Ref GraphQLApiId
+      Name: LambdaSource
+      Type: AWS_LAMBDA
+      LambdaConfig:
+        LambdaFunctionArn: !GetAtt GraphQLFunction.Arn
+      ServiceRoleArn: !Ref AppSyncLambdaRoleArn
+
+  HelloResolver:
+    Type: AWS::AppSync::Resolver
+    DependsOn: GraphQLLambdaDataSource
+    Properties:
+      ApiId: !Ref GraphQLApiId
+      TypeName: Query
+      FieldName: hello
+      DataSourceName: LambdaSource
+      RequestMappingTemplate: |
+        {
+          "version": "2018-05-29",
+          "operation": "Invoke",
+          "payload": {
+            "field": "$context.info.fieldName",
+            "arguments": $util.toJson($context.arguments)
+          }
+        }
+      ResponseMappingTemplate: "$util.toJson($context.result)"
+
+  GetUserResolver:
+    Type: AWS::AppSync::Resolver
+    DependsOn: GraphQLLambdaDataSource
+    Properties:
+      ApiId: !Ref GraphQLApiId
+      TypeName: Query
+      FieldName: getUser
+      DataSourceName: LambdaSource
+      RequestMappingTemplate: |
+        { "version": "2018-05-29", "operation": "Invoke", "payload": { "headers": $util.toJson($context.request.headers), "field": "$context.info.fieldName", "arguments": $util.toJson($context.arguments) } }
+      ResponseMappingTemplate: "$util.toJson($context.result)"
+
+  GetAllUsersResolver:
+    Type: AWS::AppSync::Resolver
+    DependsOn: GraphQLLambdaDataSource
+    Properties:
+      ApiId: !Ref GraphQLApiId
+      TypeName: Query
+      FieldName: getAllUsers
+      DataSourceName: LambdaSource
+      RequestMappingTemplate: |
+        { "version": "2018-05-29", "operation": "Invoke", "payload": { "headers": $util.toJson($context.request.headers), "field": "$context.info.fieldName", "arguments": $util.toJson($context.arguments) } }
+      ResponseMappingTemplate: "$util.toJson($context.result)"
+
+  GetPostsResolver:
+    Type: AWS::AppSync::Resolver
+    DependsOn: GraphQLLambdaDataSource
+    Properties:
+      ApiId: !Ref GraphQLApiId
+      TypeName: Query
+      FieldName: getPosts
+      DataSourceName: LambdaSource
+      RequestMappingTemplate: |
+        { "version": "2018-05-29", "operation": "Invoke", "payload": { "headers": $util.toJson($context.request.headers), "field": "$context.info.fieldName", "arguments": $util.toJson($context.arguments) } }
+      ResponseMappingTemplate: "$util.toJson($context.result)"
+
+
+Outputs:
+  GraphQLFunctionArn:
+    Value: !GetAtt GraphQLFunction.Arn
